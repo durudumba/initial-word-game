@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Player } from '../hooks/useWordGame';
-import { CHOSUNG_LIST } from '../utils/korean';
+import { DISPLAY_CHOSUNG_LIST, SSANG_MAP } from '../utils/korean';
+import { MIN_PLAYERS, MAX_PLAYERS } from '../constants';
+import { useToast } from '../hooks/useToast';
+import { Toast } from './Toast';
 
 interface Props {
   onStart: (players: Player[], chosung: string) => void;
 }
 
 export function GameSetup({ onStart }: Props) {
-  const [playerCount, setPlayerCount] = useState(2);
-  const [names, setNames] = useState(['플레이어 1', '플레이어 2', '', '', '', '']);
+  const [playerCount, setPlayerCount] = useState(MIN_PLAYERS);
+  const [names, setNames] = useState<string[]>(() => Array(MIN_PLAYERS).fill(''));
   const [chosung, setChosung] = useState('');
+  const { toast, show: showToast, hide: hideToast } = useToast();
 
   const updateName = (i: number, value: string) => {
     const next = [...names];
@@ -17,8 +21,15 @@ export function GameSetup({ onStart }: Props) {
     setNames(next);
   };
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (!chosung) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+    } catch {
+      showToast('마이크 권한을 허용해야 게임을 시작할 수 있습니다.', 'error');
+      return;
+    }
     const players: Player[] = Array.from({ length: playerCount }, (_, i) => ({
       id: i + 1,
       name: names[i].trim() || `플레이어 ${i + 1}`,
@@ -28,6 +39,7 @@ export function GameSetup({ onStart }: Props) {
 
   return (
     <div className="setup">
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
       <h1 className="game-title">초성 게임</h1>
 
       <section className="setup-section">
@@ -35,12 +47,18 @@ export function GameSetup({ onStart }: Props) {
         <div className="player-count-control">
           <button
             className="count-btn"
-            onClick={() => setPlayerCount(c => Math.max(1, c - 1))}
+            onClick={() => {
+              setPlayerCount(c => Math.max(MIN_PLAYERS, c - 1));
+              setNames(prev => prev.slice(0, Math.max(MIN_PLAYERS, prev.length - 1)));
+            }}
           >−</button>
           <span className="count-display">{playerCount}명</span>
           <button
             className="count-btn"
-            onClick={() => setPlayerCount(c => Math.min(6, c + 1))}
+            onClick={() => {
+              setPlayerCount(c => Math.min(MAX_PLAYERS, c + 1));
+              setNames(prev => prev.length < MAX_PLAYERS ? [...prev, ''] : prev);
+            }}
           >+</button>
         </div>
       </section>
@@ -63,15 +81,34 @@ export function GameSetup({ onStart }: Props) {
       <section className="setup-section">
         <h2>초성 선택</h2>
         <div className="chosung-grid">
-          {CHOSUNG_LIST.map(c => (
+          {DISPLAY_CHOSUNG_LIST.map(c => (
             <button
               key={c}
-              className={`chosung-btn${chosung === c ? ' selected' : ''}`}
-              onClick={() => setChosung(c)}
+              className="chosung-btn"
+              onClick={() => setChosung(prev => prev + c)}
             >
               {c}
             </button>
           ))}
+        </div>
+        <div className="chosung-grid chosung-ssang-grid">
+          {Object.values(SSANG_MAP).map(c => (
+            <button
+              key={c}
+              className="chosung-btn"
+              onClick={() => setChosung(prev => prev + c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="chosung-display-bar">
+          <span className="chosung-display-text">{chosung || <span className="chosung-display-placeholder">초성을 선택하세요</span>}</span>
+          <button
+            className="chosung-backspace-btn"
+            onClick={() => setChosung(prev => prev.slice(0, -1))}
+            disabled={!chosung}
+          >&lt;&lt;</button>
         </div>
       </section>
 

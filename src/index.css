@@ -50,6 +50,41 @@ input {
   font-family: inherit;
 }
 
+/* ── Toast ──────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-weight: 600;
+  max-width: 480px;
+  width: calc(100% - 48px);
+  animation: fadeIn 0.2s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.toast-error  { background: #2a0d14; border: 1px solid var(--accent); color: #ff8096; }
+.toast-success { background: #0a2014; border: 1px solid var(--success); color: var(--success); }
+.toast-info   { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+
+.toast-message { flex: 1; }
+
+.toast-close {
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 0.85rem;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.toast-close:hover { opacity: 1; }
+
 /* ── Setup ──────────────────────────────────────────── */
 .setup {
   padding: 32px 24px 48px;
@@ -135,6 +170,52 @@ input {
   transition: all 0.15s;
 }
 .chosung-btn:hover { border-color: var(--accent); }
+
+.chosung-ssang-grid {
+  margin-top: 8px;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.chosung-display-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 48px;
+}
+
+.chosung-display-text {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  flex: 1;
+}
+
+.chosung-display-placeholder {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.chosung-backspace-btn {
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: color 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+.chosung-backspace-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--card2);
+}
+.chosung-backspace-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
 .chosung-btn.selected {
   background: var(--accent);
   border-color: var(--accent);
