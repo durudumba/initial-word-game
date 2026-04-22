@@ -374,6 +374,86 @@ input {
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* ── Candidate panel ─────────────────────────────────── */
+.candidate-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.candidate-primary {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 12px 24px;
+  background: var(--card2);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  width: 100%;
+}
+.candidate-alts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.candidate-alts-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+.candidate-alt-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.candidate-alt-btn {
+  padding: 6px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--card2);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.candidate-alt-btn:hover {
+  border-color: var(--accent);
+  color: #fff;
+}
+.candidate-alt-btn.selected {
+  border-color: var(--accent);
+  background: rgba(233, 69, 96, 0.15);
+  color: #fff;
+  font-weight: 600;
+}
+.confirm-btn {
+  padding: 12px 32px;
+  border-radius: 99px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+  width: 100%;
+}
+.confirm-btn:hover {
+  opacity: 0.88;
+  transform: scale(1.02);
+}
+.confirm-btn:active {
+  transform: scale(0.97);
+}
 .mic-icon { font-size: 2rem; }
 .mic-text { font-size: 0.78rem; font-weight: 600; }
 
@@ -416,6 +496,22 @@ input {
   background: var(--card2);
   border: 1px solid var(--border);
   font-size: 0.85rem;
+}
+.transcript-log-title {
+  margin-top: 14px;
+}
+.transcript-log {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.transcript-chip {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #1a2a1a;
+  border: 1px solid #2d5a2d;
+  font-size: 0.85rem;
+  color: #7ecf7e;
 }
 .no-words {
   font-size: 0.85rem;

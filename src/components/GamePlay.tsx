@@ -5,6 +5,8 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 
 const TURN_TIME = 15;
 
+type TurnPhase = 'waiting' | 'heard' | 'result';
+
 interface Feedback {
   result: ValidationResult;
   playerName: string;
@@ -38,23 +40,45 @@ export function GamePlay({
 }: Props) {
   const [timeLeft, setTimeLeft] = useState(TURN_TIME);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [turnPhase, setTurnPhase] = useState<TurnPhase>('waiting');
+  const [candidates, setCandidates] = useState<string[]>([]);
+  const [chosenIdx, setChosenIdx] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [transcriptLog, setTranscriptLog] = useState<string[]>([]);
+
   const processingRef = useRef(false);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  // Refs for stale-closure-free access inside timer effect
+  const turnPhaseRef = useRef<TurnPhase>('waiting');
+  const candidatesRef = useRef<string[]>([]);
+  const chosenIdxRef = useRef(0);
+
   const { isListening, start, stop, supported } = useSpeechRecognition();
+
+  // Always-current ref so timer effects never capture stale currentPlayer
+  const currentPlayerRef = useRef(currentPlayer);
+  currentPlayerRef.current = currentPlayer;
 
   const startTurn = useCallback(() => {
     processingRef.current = false;
+    turnPhaseRef.current = 'waiting';
+    candidatesRef.current = [];
+    chosenIdxRef.current = 0;
+    setTurnPhase('waiting');
+    setCandidates([]);
+    setChosenIdx(0);
     setFeedback(null);
     setTimeLeft(TURN_TIME);
     setTimerRunning(true);
   }, []);
 
-  const endTurn = useCallback(
+  const showResult = useCallback(
     (fb: Feedback) => {
       processingRef.current = true;
       stop();
       setTimerRunning(false);
+      turnPhaseRef.current = 'result';
+      setTurnPhase('result');
       setFeedback(fb);
       clearTimeout(feedbackTimerRef.current);
       feedbackTimerRef.current = setTimeout(startTurn, 2000);
@@ -62,7 +86,20 @@ export function GamePlay({
     [stop, startTurn]
   );
 
-  // Start the first turn on mount
+  const confirmWord = useCallback(() => {
+    if (processingRef.current) return;
+    processingRef.current = true;
+    const word = candidatesRef.current[chosenIdxRef.current] ?? '';
+    const result = validateWord(word, usedWords, targetChosung);
+    showResult({ result, playerName: currentPlayerRef.current.name });
+    if (result.valid) onValidWord(word);
+    else onInvalidWord();
+  }, [usedWords, targetChosung, showResult, onValidWord, onInvalidWord]);
+
+  // Always-current ref so timer effect can call latest confirmWord
+  const confirmWordRef = useRef(confirmWord);
+  confirmWordRef.current = confirmWord;
+
   useEffect(() => {
     startTurn();
     return () => clearTimeout(feedbackTimerRef.current);
@@ -75,45 +112,52 @@ export function GamePlay({
     return () => clearTimeout(t);
   }, [timerRunning, timeLeft]);
 
-  // Timeout elimination
+  // Timer expiry
   useEffect(() => {
     if (timeLeft === 0 && timerRunning && !processingRef.current) {
-      endTurn({ result: { valid: false, word: '', reason: 'timeout' }, playerName: currentPlayer.name });
-      onInvalidWord();
+      if (turnPhaseRef.current === 'heard' && candidatesRef.current.length > 0) {
+        confirmWordRef.current();
+      } else {
+        processingRef.current = true;
+        showResult({ result: { valid: false, word: '', reason: 'timeout' }, playerName: currentPlayerRef.current.name });
+        onInvalidWord();
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, timerRunning]);
 
-  const handleWord = useCallback(
-    (word: string) => {
-      if (processingRef.current) return;
-      const result = validateWord(word, usedWords, targetChosung);
-      endTurn({ result, playerName: currentPlayer.name });
-      if (result.valid) {
-        onValidWord(word);
-      } else {
-        onInvalidWord();
-      }
-    },
-    [usedWords, targetChosung, currentPlayer.name, endTurn, onValidWord, onInvalidWord]
-  );
+  const handleHeard = useCallback((text: string, alts: string[]) => {
+    if (processingRef.current) return;
+    setTranscriptLog(prev => [...prev, text]);
+    const newCandidates = [text, ...alts.filter(a => a !== text).slice(0, 3)];
+    candidatesRef.current = newCandidates;
+    chosenIdxRef.current = 0;
+    turnPhaseRef.current = 'heard';
+    setCandidates(newCandidates);
+    setChosenIdx(0);
+    setTurnPhase('heard');
+  }, []);
 
-  const handleMic = () => {
+  const handleMic = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (isListening) {
       stop();
     } else {
-      start(handleWord);
+      start(handleHeard);
     }
+  };
+
+  const pickCandidate = (i: number) => {
+    chosenIdxRef.current = i;
+    setChosenIdx(i);
   };
 
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
-  const timerColor =
-    timeLeft <= 5 ? '#e94560' : timeLeft <= 10 ? '#ff9800' : '#00c851';
+  const timerColor = timeLeft <= 5 ? '#e94560' : timeLeft <= 10 ? '#ff9800' : '#00c851';
 
   return (
     <div className="gameplay">
-      {/* Header */}
       <header className="gameplay-header">
         <div className="chosung-display">
           <span className="chosung-label">초성</span>
@@ -131,13 +175,11 @@ export function GamePlay({
         </div>
       </header>
 
-      {/* Main */}
       <main className="gameplay-main">
         <h2 className="turn-label">
-          {feedback ? '결과' : `${currentPlayer.name}의 차례`}
+          {turnPhase === 'result' ? '결과' : `${currentPlayer.name}의 차례`}
         </h2>
 
-        {/* Timer */}
         <div className="timer-wrap">
           <svg viewBox="0 0 100 100" className="timer-svg">
             <circle cx="50" cy="50" r={radius} fill="none" stroke="#2a2a4a" strokeWidth="8" />
@@ -158,8 +200,36 @@ export function GamePlay({
           </svg>
         </div>
 
-        {/* Feedback overlay */}
-        {feedback && (
+        {/* Recognized word + candidates */}
+        {turnPhase === 'heard' && (
+          <div className="candidate-panel">
+            <div className="candidate-primary">{candidates[chosenIdx]}</div>
+
+            {candidates.length > 1 && (
+              <div className="candidate-alts">
+                <span className="candidate-alts-label">비슷한 단어</span>
+                <div className="candidate-alt-list">
+                  {candidates.map((c, i) => (
+                    <button
+                      key={i}
+                      className={`candidate-alt-btn${i === chosenIdx ? ' selected' : ''}`}
+                      onClick={() => pickCandidate(i)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button className="confirm-btn" onClick={confirmWord}>
+              이 단어로 확정
+            </button>
+          </div>
+        )}
+
+        {/* Result feedback */}
+        {turnPhase === 'result' && feedback && (
           <div className={`feedback-banner${feedback.result.valid ? ' fb-valid' : ' fb-invalid'}`}>
             {feedback.result.valid ? (
               <span>✓ <strong>{feedback.result.word}</strong> — 정답!</span>
@@ -174,15 +244,19 @@ export function GamePlay({
           </div>
         )}
 
-        {/* Mic button */}
-        <button
-          className={`mic-btn${isListening ? ' mic-listening' : ''}`}
-          onClick={handleMic}
-          disabled={!!feedback || !supported}
-        >
-          <span className="mic-icon">{isListening ? '🎙️' : '🎤'}</span>
-          <span className="mic-text">{isListening ? '듣는 중...' : '말하기'}</span>
-        </button>
+        {/* Mic — hidden during result phase */}
+        {turnPhase !== 'result' && (
+          <button
+            className={`mic-btn${isListening ? ' mic-listening' : ''}`}
+            onClick={handleMic}
+            disabled={!supported}
+          >
+            <span className="mic-icon">{isListening ? '🎙️' : '🎤'}</span>
+            <span className="mic-text">
+              {isListening ? '듣는 중...' : turnPhase === 'heard' ? '다시 말하기' : '말하기'}
+            </span>
+          </button>
+        )}
 
         {!supported && (
           <p className="unsupported-msg">
@@ -191,7 +265,6 @@ export function GamePlay({
         )}
       </main>
 
-      {/* Word list */}
       <footer className="gameplay-footer">
         <h3>사용된 단어 ({usedWords.length})</h3>
         <div className="word-list">
@@ -200,6 +273,17 @@ export function GamePlay({
           ) : (
             [...usedWords].reverse().map((w, i) => (
               <span key={i} className="word-chip">{w}</span>
+            ))
+          )}
+        </div>
+
+        <h3 className="transcript-log-title">음성 인식 로그 ({transcriptLog.length})</h3>
+        <div className="transcript-log">
+          {transcriptLog.length === 0 ? (
+            <span className="no-words">아직 없음</span>
+          ) : (
+            [...transcriptLog].reverse().map((t, i) => (
+              <span key={i} className="transcript-chip">{t}</span>
             ))
           )}
         </div>

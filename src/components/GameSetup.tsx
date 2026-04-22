@@ -23,6 +23,16 @@ export function GameSetup({ onStart }: Props) {
 
   const handleStart = async () => {
     if (!chosung) return;
+
+    const resolvedNames = Array.from({ length: playerCount }, (_, i) =>
+      names[i].trim() || `플레이어 ${i + 1}`
+    );
+    const nameSet = new Set(resolvedNames);
+    if (nameSet.size !== resolvedNames.length) {
+      showToast('플레이어 이름이 중복되었습니다. 이름을 다르게 설정해주세요.', 'error');
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(t => t.stop());
@@ -30,10 +40,7 @@ export function GameSetup({ onStart }: Props) {
       showToast('마이크 권한을 허용해야 게임을 시작할 수 있습니다.', 'error');
       return;
     }
-    const players: Player[] = Array.from({ length: playerCount }, (_, i) => ({
-      id: i + 1,
-      name: names[i].trim() || `플레이어 ${i + 1}`,
-    }));
+    const players: Player[] = resolvedNames.map((name, i) => ({ id: i + 1, name }));
     onStart(players, chosung);
   };
 

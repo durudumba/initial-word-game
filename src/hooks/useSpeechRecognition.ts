@@ -10,7 +10,7 @@ export function useSpeechRecognition() {
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
   const start = useCallback(
-    (onResult: (text: string) => void) => {
+    (onResult: (text: string, alternatives: string[]) => void) => {
       if (!supported) return;
       try { recRef.current?.abort(); } catch {}
 
@@ -20,12 +20,18 @@ export function useSpeechRecognition() {
       rec.continuous = false;
       rec.interimResults = false;
 
+      rec.maxAlternatives = 5;
+
       rec.onresult = (e: any) => {
-        const text: string = e.results[0][0].transcript.trim();
-        onResult(text);
+        const list = e.results[0];
+        const text: string = list[0].transcript.trim();
+        const alts: string[] = Array.from({ length: list.length - 1 }, (_, i) =>
+          (list[i + 1] as any).transcript.trim()
+        ).filter(t => t && t !== text);
+        onResult(text, alts);
       };
-      rec.onend = () => setIsListening(false);
-      rec.onerror = () => setIsListening(false);
+      rec.onend = () => { if (recRef.current === rec) setIsListening(false); };
+      rec.onerror = () => { if (recRef.current === rec) setIsListening(false); };
 
       recRef.current = rec;
       rec.start();
