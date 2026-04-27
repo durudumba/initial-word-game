@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(npx tsc *)",
+      "Bash(git -C \"C:/Users/Kim/git/init-word-game\" status)",
+      "Bash(git -C \"C:/Users/Kim/git/init-word-game\" diff --stat)",
+      "Bash(git *)",
+      "Bash(shutdown *)",
+      "Bash(node scripts/buildWordDict.js)",
+      "Bash(node -e ' *)",
+      "Bash(npm run *)"
+    ]
+  }
+}
