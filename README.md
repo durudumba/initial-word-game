@@ -1,50 +1,72 @@
-# React + TypeScript + Vite
+# 초성 끝말잇기 게임
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**React / TypeScript** 기반의 한국어 초성 끝말잇기 멀티플레이어 웹 게임입니다.
 
-Currently, two official plugins are available:
+주어진 초성으로 시작하는 단어를 순서대로 제시하고, 제한 시간 내에 답하지 못하거나 틀린 횟수가 초과되면 탈락하는 방식으로 진행됩니다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 개발 기간
 
-## Expanding the ESLint configuration
+2026.04
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+## 기술 스택
 
-- Configure the top-level `parserOptions` property like this:
+| 분류 | 기술 |
+|---|---|
+| Language | TypeScript 5.6 |
+| Framework | React 18 |
+| Build Tool | Vite 5 |
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+외부 게임 라이브러리 없이 React 훅만으로 게임 로직을 구현했습니다.
+
+[Claude Code](https://claude.ai/code)를 활용하여 개발했습니다.
+
+## 게임 규칙
+
+1. 게임 시작 전 플레이어 이름과 인원 수, 제한 시간을 설정합니다.
+2. 매 턴마다 랜덤 초성이 제시됩니다.
+3. 현재 플레이어는 제한 시간 내에 해당 초성으로 시작하는 단어를 입력해야 합니다.
+4. 이미 사용된 단어, 초성 불일치, 사전에 없는 단어는 오답으로 처리됩니다.
+5. 오답 3회 누적 또는 시간 초과 시 해당 플레이어 탈락합니다.
+6. 최후의 1인이 남으면 게임이 종료됩니다.
+
+## 주요 기능
+
+### 게임 설정
+- 플레이어 이름 및 인원 설정 (2인 이상)
+- 턴당 제한 시간 설정
+
+### 게임 진행
+- 랜덤 초성 제시 및 한국어 단어 검증
+- 중복 단어 체크
+- 제한 시간 카운트다운 타이머
+- 오답 횟수 누적 및 탈락 처리
+- 턴별 소요 시간 기록
+
+### 게임 종료
+- 최종 우승자 표시
+- 라운드 수, 총 사용 단어 수 등 게임 통계 표시
+- 재시작 기능
+
+## 프로젝트 구조
+
+```
+src/
+├── components/
+│   ├── GameSetup.tsx    # 게임 설정 화면
+│   ├── GamePlay.tsx     # 게임 진행 화면
+│   ├── GameOver.tsx     # 게임 종료 화면
+│   └── Toast.tsx        # 오답 피드백 토스트
+├── hooks/
+│   ├── useWordGame.ts   # 게임 전체 상태 관리
+│   └── useWordDict.ts   # 단어 사전 로딩
+└── utils/
+    └── korean.ts        # 한국어 초성 추출 및 단어 검증
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+## 실행 방법
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
-
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
+```bash
+npm install
+npm run dev      # 개발 서버 (http://localhost:5173)
+npm run build    # 프로덕션 빌드
 ```
